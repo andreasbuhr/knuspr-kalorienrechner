@@ -1,5 +1,5 @@
 // Ersatzwerte für Produkte, zu denen knuspr.de keine Nährwerte oder kein Gewicht
-// nennt. Angaben von knuspr.de haben immer Vorrang, siehe nutrition.js.
+// nennt. Angaben von knuspr.de haben Vorrang, siehe nutrition.js.
 //
 // Nährwerte: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS),
 // Version 4.0, https://doi.org/10.25826/Data20251217-134202-0, Lizenz CC BY 4.0.
@@ -56,6 +56,7 @@ const FOODS = [
   ["Rind Filet/Lende, roh", 121, 21.2, 4, 0, { 1: [14144, 78808, 94241] }],
   ["Rind Hochrippe, roh", 155, 20.6, 8.1, 0, { 1: [11279, 21278, 21279] }],
   ["Flanksteak (Knuspr-Artikel 328667)", 130, 20, 5, 0, { 1: [31403, 31506, 88858] }],
+  ["Wagyu Steak aus der Schulter (Knuspr-Artikel 100321)", 186, 19, 12, 1, { 1: [117701] }],
   ["Rind Bug/Schulter, roh", 128, 20.2, 5.3, 0, { 1: [14147, 17808, 102832] }],
   ["Rind Brustkern/Mittelbrust, roh", 200, 18.6, 14, 0, { 1: [102315] }],
   ["Rind Roulade (Oberschale) roh", 124, 20.9, 4.5, 0, { 1: [333180] }],
@@ -81,7 +82,7 @@ const FOODS = [
   ["Bachsaibling roh", 109, 21.2, 2.7, 0, { 1: [30568] }],
   ["Makrele roh", 149, 18.6, 8.3, 0, { 0.6: [11645] }],
   ["Miesmuschel roh", 60, 10.5, 2, 0, { 0.25: [93193] }],
-  ["Lachs roh", 180, 19.9, 11.2, 0, { 1: [17562, 19014, 30426] }],
+  ["Lachs roh", 180, 19.9, 11.2, 0, { 1: [19014, 30426] }],
   ["Königslachs roh", 180, 19.9, 11.2, 0, { 1: [28966] }],
   ["Rotbarsch/Goldbarsch, roh", 92, 15.3, 3.5, 0, { 1: [12911] }],
   ["Goldbutt/Scholle, roh", 76, 17.2, 0.8, 0, { 1: [21049] }],
@@ -145,6 +146,11 @@ const FOODS = [
   ["Walnuss", 721, 16.1, 70.6, 2.7, { 0.43: [27811] }],
   ["Edelkastanie/Marone", 210, 2.9, 1.9, 13.9, { 0.8: [332995] }],
   ["Edelkastanie/Marone, gekocht", 197, 2.8, 1.8, 12.9, { 1: [68823] }],
+  // Verarbeitete Produkte, bei denen knuspr.de nur die Energie nennt
+  ["Kräuterquark (Knuspr-Artikel 10092)", 135, 8.5, 9.3, 3.6, { 1: [48758] }],
+  ["Grill- und Pfannenkäse (Knuspr-Artikel 88415)", 323, 24, 25, 1, { 1: [8145, 8146] }],
+  ["Geflügel-Fleischwurst (Knuspr-Artikel 92949)", 236, 13, 20, 0.5, { 1: [78638] }],
+  ["Tortilla Chips (Knuspr-Artikel 125823)", 472, 6.6, 20, 0.8, { 1: [4816] }],
   // Gemüse, Pilze und Kräuter
   ["Speisezwiebel roh", 34, 1.2, 0.2, 6, {
     1: [80045, 91449],

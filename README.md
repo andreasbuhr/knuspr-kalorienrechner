@@ -31,7 +31,7 @@ Entwicklermodus einschalten, „Entpackte Erweiterung laden“, Ordner `extensio
 
 Für jedes Produkt: Nährwert pro 100 g × Gewicht der Packung × Menge.
 
-Angaben von knuspr.de haben immer Vorrang. Ist ein Produkt in Litern verkauft, aber
+Angaben von knuspr.de haben Vorrang. Ist ein Produkt in Litern verkauft, aber
 pro 100 g ausgezeichnet, gilt 1 l = 1 kg, bei Öl und Mayonnaise 0,92 kg.
 
 Tierbedarf, Drogerie, Haushalt, Babyartikel (außer Nahrung) und Mineralwasser
@@ -43,17 +43,30 @@ Vielen frischen Produkten fehlen auf knuspr.de die Nährwerte, zum Beispiel den
 meisten Hähnchenbrustfilets. Stückware wie Eier hat dort kein Gewicht. Für beides
 enthält `extension/estimates.js` feste Ersatzwerte:
 
-- **Nährwerte** für 452 Artikel. Bei Fleisch & Fisch und Obst & Gemüse sind damit
-  450 von 461 Artikeln ohne Angabe abgedeckt (Stand 25.12.2026).
+- **Nährwerte** für 457 Artikel. Bei Fleisch & Fisch und Obst & Gemüse sind damit
+  451 von 461 Artikeln ohne Angabe abgedeckt (Stand 25.12.2026).
 - **Essbares Gewicht** für 97 Artikel, die es nur in Stück, Bund oder Packung gibt.
 - **Essbarer Anteil** bei Ware mit Knochen, Schale oder Kern.
 
-Unmögliche Angaben werden ebenfalls ersetzt, etwa ein Lachsfilet mit 202 g Eiweiß
-pro 100 g. Die Anzeige nennt jedes so gerechnete Produkt unter „Davon geschätzt“.
+Die Anzeige nennt jedes so gerechnete Produkt unter „Davon geschätzt“.
 
 Die Nährwerte stammen aus dem Bundeslebensmittelschlüssel, bei wenigen Lebensmitteln
 von einem vergleichbaren Artikel auf knuspr.de. Gewichte und essbare Anteile sind
 übliche Werte und geschätzt.
+
+### Korrekturen
+
+Einige Angaben auf knuspr.de sind offensichtlich falsch. Gefunden wurden sie mit einem
+Vergleich: 9 kcal pro Gramm Fett und je 4 kcal pro Gramm Kohlenhydrate und Eiweiß
+müssen ungefähr die angegebene Energie ergeben (Stand 25.12.2026, rund 9.000
+Lebensmittel mit Nährwerten).
+
+- **kJ und kcal vertauscht**, damals bei 13 Produkten. Das erkennt die Erweiterung selbst.
+- **37 Einzelfälle** stehen in `extension/corrections.js`, jeweils mit falschem und
+  richtigem Wert. Beispiel: Lachsfilet mit 202 statt 20,2 g Eiweiß pro 100 g.
+
+Eine Korrektur gilt nur, solange knuspr.de den falschen Wert noch nennt. Betroffene
+Produkte stehen in der Anzeige unter „Angabe von knuspr.de korrigiert“.
 
 ### Grenzen
 
@@ -83,6 +96,7 @@ nicht öffentlich dokumentiert und können sich ändern.
 ```
 extension/        die Erweiterung (Manifest V3, JavaScript ohne Abhängigkeiten)
   manifest.json
+  corrections.js  bekannte Fehler in den Angaben von knuspr.de
   estimates.js    Ersatzwerte für Produkte ohne Angaben
   nutrition.js    Rechnung, ohne Netzwerk und ohne DOM
   content.js      Abfragen und Anzeige

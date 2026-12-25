@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nährwerte für den Knuspr-Warenkorb",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zeigt kcal, Eiweiß, Fett und Zucker aller Lebensmittel im Warenkorb von knuspr.de.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -10,7 +10,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.knuspr.de/*"],
-      "js": ["estimates.js", "nutrition.js", "content.js"],
+      "js": ["corrections.js", "estimates.js", "nutrition.js", "content.js"],
       "css": ["content.css"]
     }
   ]

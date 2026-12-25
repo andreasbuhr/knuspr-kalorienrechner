@@ -1,5 +1,6 @@
 // Rechnet aus Warenkorb und Nährwertangaben die Summen aus.
-// Kein Netzwerk, kein DOM. Deshalb ohne Browser testbar. Braucht estimates.js.
+// Kein Netzwerk, kein DOM. Deshalb ohne Browser testbar. Braucht corrections.js und
+// estimates.js.
 
 // Kategorien von knuspr.de, die nicht in die Rechnung gehören.
 const IGNORED_CATEGORIES = new Set([
@@ -16,16 +17,18 @@ const ICE_CREAM_CATEGORY = 511;
 // compositions: Nährwertangaben, Map von productId auf Antwort der API
 //
 // estimated nennt die Produkte, die mit Ersatzwerten aus estimates.js gerechnet sind,
-// skipped die Lebensmittel, die nicht in den Summen stecken.
+// corrected die mit einer berichtigten Angabe, skipped die Lebensmittel, die nicht in
+// den Summen stecken.
 function sumNutrition(items, compositions) {
   const totals = { kcal: 0, protein: 0, fat: 0, sugar: 0 };
   const estimated = [];
+  const corrected = [];
   const skipped = { noValues: [], noWeight: [], implausible: [] };
 
   for (const item of items) {
     if (isInCategory(item, IGNORED_CATEGORIES)) continue;
 
-    const given = readValues(compositions.get(item.productId));
+    const given = readValues(item, compositions.get(item.productId));
     const usable = given !== null && isPlausible(given);
     const values = usable ? given : ESTIMATED_VALUES.get(item.productId);
     if (!values) {
@@ -41,8 +44,9 @@ function sumNutrition(items, compositions) {
       totals[key] += values[key] * portions * item.quantity;
     }
     if (!usable || item.productId in PIECE_GRAMS) estimated.push(item.productName);
+    else if (given.corrected) corrected.push(item.productName);
   }
-  return { totals, estimated, skipped };
+  return { totals, estimated, corrected, skipped };
 }
 
 function isInCategory(item, categories) {
@@ -50,28 +54,50 @@ function isInCategory(item, categories) {
 }
 
 // Nährwerte pro 100 g oder 100 ml, oder null, wenn es keine gibt.
-function readValues(composition) {
+function readValues(item, composition) {
   for (const entry of composition?.nutritionalValues ?? []) {
     const portion = /^100\s*(g|ml)$/.exec(entry.portion);
     if (!portion) continue;
 
     const amount = (key) => entry.values[key]?.amount;
-    const kJ = amount("energyKJ");
-    const kcal = amount("energyKCal") ?? (kJ == null ? null : kJ / 4.184);
-    if (kcal == null) continue;
+    const energy = readEnergy(amount("energyKJ"), amount("energyKCal"));
+    if (energy === null) continue;
 
     // Fehlen neben der Energie einzelne Werte, bedeutet das bei knuspr.de
     // „nichts drin“ (Kohlenhydrate im Fisch, Fett im Saft).
-    return {
-      kcal,
+    const values = {
+      kcal: energy.kcal,
       protein: amount("protein") ?? 0,
       fat: amount("fats") ?? 0,
       sugar: amount("sugars") ?? 0,
       carbs: amount("carbohydrates") ?? 0,
       per: portion[1],
+      corrected: energy.swapped,
     };
+    // Energie ganz ohne Nährstoffe gibt es nur bei Getränken (Alkohol).
+    const isEmpty = values.protein + values.fat + values.sugar + values.carbs === 0;
+    if (isEmpty && values.kcal > 20 && item.unit !== "l") continue;
+
+    applyCorrections(item.productId, values);
+    return values;
   }
   return null;
+}
+
+// Ein Wert in kJ ist das 4,2-Fache des Werts in kcal. Ist es andersherum, sind die
+// beiden Angaben vertauscht.
+function readEnergy(kJ, kcal) {
+  if (kcal == null) return kJ == null ? null : { kcal: kJ / 4.184, swapped: false };
+  const swapped = kJ > 0 && kcal / kJ > 3.5 && kcal / kJ < 5;
+  return { kcal: swapped ? kJ : kcal, swapped };
+}
+
+function applyCorrections(productId, values) {
+  for (const [key, [wrong, right]] of Object.entries(CORRECTIONS[productId] ?? {})) {
+    if (values[key] !== wrong) continue;
+    values[key] = right;
+    values.corrected = true;
+  }
 }
 
 // In 100 g können nicht mehr als 100 g Nährstoffe stecken, und reines Fett hat

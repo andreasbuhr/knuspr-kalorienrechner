@@ -6,10 +6,11 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const context = vm.createContext({});
-for (const file of ["estimates.js", "nutrition.js"]) {
+for (const file of ["corrections.js", "estimates.js", "nutrition.js"]) {
   vm.runInContext(readFileSync(path.join(__dirname, "../extension", file), "utf8"), context);
 }
 const FOODS = vm.runInContext("FOODS", context);
+const CORRECTIONS = vm.runInContext("CORRECTIONS", context);
 const PIECE_GRAMS = vm.runInContext("PIECE_GRAMS", context);
 
 const values = (portion, kJ, kcal, fats, carbohydrates, sugars, protein) => ({
@@ -55,7 +56,7 @@ test("rechnet Öl über die Dichte um", () => {
 });
 
 test("rechnet kJ um, wenn kcal fehlen", () => {
-  near(sum({}, values("100 g", 418.4, null, 0, 0, 0, 0)).totals.kcal, 1000);
+  near(sum({}, values("100 g", 418.4, null, 0, 25, 25, 0)).totals.kcal, 1000);
 });
 
 test("zählt fehlende Einzelwerte als 0", () => {
@@ -109,9 +110,43 @@ test("rechnet Eier über das geschätzte Gewicht", () => {
 });
 
 test("ersetzt unmögliche Angaben, wenn es einen Ersatzwert gibt", () => {
-  const { totals, estimated } = sum({ productId: 17562, volume: "0.25" }, salmonWithoutComma);
-  near(totals.protein, 49.75);
+  const { totals, estimated } = sum({ productId: 119922 }, salmonWithoutComma);
+  near(totals.protein, 233);
   assert.deepEqual(estimated, ["Test"]);
+});
+
+test("erkennt vertauschte kJ und kcal", () => {
+  const { totals, corrected } = sum({}, values("100 g", 152, 636, 8, 0, 0, 20));
+  near(totals.kcal, 1520);
+  assert.deepEqual(corrected, ["Test"]);
+  assert.deepEqual(sum({}, quark).corrected, []);
+});
+
+test("korrigiert bekannte Fehler, aber nur, solange sie bestehen", () => {
+  const wrong = sum({ productId: 17562, volume: "0.25" }, salmonWithoutComma);
+  near(wrong.totals.protein, 50.5);
+  near(wrong.totals.fat, 39.25);
+  assert.deepEqual(wrong.corrected, ["Test"]);
+
+  const fixed = sum({ productId: 17562 }, values("100 g", 924, 222, 15.5, 0, 0, 20));
+  near(fixed.totals.protein, 200);
+  assert.deepEqual(fixed.corrected, []);
+});
+
+test("rechnet feste Produkte ohne Nährstoffe nicht mit null Eiweiß", () => {
+  const onlyEnergy = values("100 g", 1333, 321, null, null, null, null);
+  assert.deepEqual(sum({}, onlyEnergy).skipped.noValues, ["Test"]);
+  near(sum({ productId: 8145 }, onlyEnergy).totals.protein, 240);
+  near(sum({ unit: "l" }, onlyEnergy).totals.kcal, 3210); // Alkohol
+});
+
+test("die Korrekturen sind in sich stimmig", () => {
+  for (const [id, fields] of Object.entries(CORRECTIONS)) {
+    for (const [key, [wrong, right]] of Object.entries(fields)) {
+      assert.ok(["kcal", "protein", "fat", "sugar"].includes(key), id);
+      assert.notEqual(wrong, right, id);
+    }
+  }
 });
 
 test("die Ersatzwerte sind in sich stimmig", () => {

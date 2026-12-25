@@ -52,7 +52,7 @@ function element(tag, ...children) {
   return node;
 }
 
-function renderResult({ totals, estimated, skipped }) {
+function renderResult({ totals, estimated, corrected, skipped }) {
   const number = (value) => Math.round(value).toLocaleString("de-DE");
   const cell = (value, label) => element("div", element("dd", value), element("dt", label));
 
@@ -66,9 +66,13 @@ function renderResult({ totals, estimated, skipped }) {
       cell(`${number(totals.sugar)} g`, "Zucker"),
     ),
   ];
-  if (estimated.length > 0) {
-    content.push(element("h3", `Davon geschätzt (${estimated.length})`));
-    content.push(element("p", estimated.join(", ")));
+  for (const [title, names] of [
+    ["Davon geschätzt", estimated],
+    ["Angabe von knuspr.de korrigiert", corrected],
+  ]) {
+    if (names.length === 0) continue;
+    content.push(element("h3", `${title} (${names.length})`));
+    content.push(element("p", names.join(", ")));
   }
 
   const reasons = [
