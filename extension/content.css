@@ -1,0 +1,74 @@
+#knuspr-naehrwerte {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 900; /* unter den Dialogen von knuspr.de */
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #1a1a1a;
+  color: #fff;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 25%);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  pointer-events: none; /* reine Anzeige, Klicks gehen an die Seite */
+}
+
+#knuspr-naehrwerte > * {
+  margin: 0;
+}
+
+#knuspr-naehrwerte h2,
+#knuspr-naehrwerte h3 {
+  font: inherit;
+  font-weight: 600;
+}
+
+#knuspr-naehrwerte dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+#knuspr-naehrwerte dl > div {
+  display: flex;
+  flex-direction: column;
+}
+
+#knuspr-naehrwerte dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#knuspr-naehrwerte dt,
+#knuspr-naehrwerte p {
+  color: #c4c4c4;
+}
+
+#knuspr-naehrwerte h3 {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #444;
+}
+
+#knuspr-naehrwerte p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Schmale Fenster: Platz für die Leisten, die knuspr.de dort unten festklebt */
+@media (max-width: 767px) {
+  #knuspr-naehrwerte {
+    bottom: 210px;
+  }
+}
