@@ -14,14 +14,61 @@
   font-size: 13px;
   line-height: 18px;
   text-align: left;
-  pointer-events: none; /* reine Anzeige, Klicks gehen an die Seite */
+  cursor: pointer;
+}
+
+/* Die Höhe lässt oben Platz für die Kopfleiste von knuspr.de. Wird sie einmal höher,
+   liegt die Tabelle darüber (Kopfleiste: 903, Dialoge: ab 998). */
+#knuspr-naehrwerte.expanded {
+  display: flex;
+  flex-direction: column;
+  z-index: 904;
+  width: 620px;
+  max-height: min(100vh - 200px, 720px);
 }
 
 #knuspr-naehrwerte > * {
   margin: 0;
 }
 
-#knuspr-naehrwerte h2,
+#knuspr-naehrwerte button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+#knuspr-naehrwerte button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Pfeil: nach oben zum Aufklappen, nach unten zum Zuklappen */
+#knuspr-naehrwerte button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 4px 2px 0;
+  border: solid #c4c4c4;
+  border-width: 2px 0 0 2px;
+  transform: rotate(45deg);
+}
+
+#knuspr-naehrwerte.expanded button::after {
+  margin: 0 2px 4px;
+  transform: rotate(225deg);
+}
+
 #knuspr-naehrwerte h3 {
   font: inherit;
   font-weight: 600;
@@ -31,7 +78,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 8px;
+  margin: 8px 0 0;
 }
 
 #knuspr-naehrwerte dl > div {
@@ -66,9 +113,65 @@
   -webkit-line-clamp: 3;
 }
 
+#knuspr-naehrwerte .details {
+  margin-top: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid #444;
+}
+
+#knuspr-naehrwerte table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#knuspr-naehrwerte th,
+#knuspr-naehrwerte td {
+  padding: 8px 0 8px 14px;
+  border: 0;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#knuspr-naehrwerte th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+#knuspr-naehrwerte thead th {
+  position: sticky;
+  top: 0;
+  background: #1a1a1a;
+  color: #c4c4c4;
+}
+
+#knuspr-naehrwerte tbody tr {
+  border-top: 1px solid #333;
+}
+
+#knuspr-naehrwerte small {
+  display: block;
+  color: #c4c4c4;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 /* Schmale Fenster: Platz für die Leisten, die knuspr.de dort unten festklebt */
 @media (max-width: 767px) {
   #knuspr-naehrwerte {
     bottom: 210px;
+  }
+
+  #knuspr-naehrwerte.expanded {
+    max-height: calc(100vh - 350px);
+  }
+
+  #knuspr-naehrwerte th,
+  #knuspr-naehrwerte td {
+    padding-left: 8px;
   }
 }

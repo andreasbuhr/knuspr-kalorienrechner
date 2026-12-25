@@ -3,50 +3,59 @@
 // estimates.js.
 
 // Kategorien von knuspr.de, die nicht in die Rechnung gehören.
-const IGNORED_CATEGORIES = new Set([
+const NON_FOOD_CATEGORIES = new Set([
   700, // Tierbedarf
   712, // Drogerie
   773, // Blumen, Haushalt & Garten
   842, 847, 855, 1779, 2961, // Baby & Kinder, alles außer Babynahrung
-  119, // Mineral- & Heilwasser: trinkbar, aber ohne Nährwert
 ]);
 
-const ICE_CREAM_CATEGORY = 511;
+const WATER_CATEGORIES = new Set([119]); // Mineral- & Heilwasser
+const ICE_CREAM_CATEGORIES = new Set([511]);
+
+const NOTHING = { kcal: 0, protein: 0, fat: 0, sugar: 0 };
 
 // items:        Produkte aus dem Warenkorb
 // compositions: Nährwertangaben, Map von productId auf Antwort der API
 //
-// estimated nennt die Produkte, die mit Ersatzwerten aus estimates.js gerechnet sind,
-// corrected die mit einer berichtigten Angabe, skipped die Lebensmittel, die nicht in
-// den Summen stecken.
-function sumNutrition(items, compositions) {
-  const totals = { kcal: 0, protein: 0, fat: 0, sugar: 0 };
-  const estimated = [];
-  const corrected = [];
-  const skipped = { noValues: [], noWeight: [], implausible: [] };
-
-  for (const item of items) {
-    if (isInCategory(item, IGNORED_CATEGORIES)) continue;
-
-    const given = readValues(item, compositions.get(item.productId));
-    const usable = given !== null && isPlausible(given);
-    const values = usable ? given : ESTIMATED_VALUES.get(item.productId);
-    if (!values) {
-      (given ? skipped.implausible : skipped.noValues).push(item.productName);
-      continue;
-    }
-    const portions = portionsPerPackage(item, values);
-    if (!portions) {
-      skipped.noWeight.push(item.productName);
-      continue;
-    }
-    for (const key of Object.keys(totals)) {
-      totals[key] += values[key] * portions * item.quantity;
-    }
-    if (!usable || item.productId in PIECE_GRAMS) estimated.push(item.productName);
-    else if (given.corrected) corrected.push(item.productName);
+// Liefert die Summen und je Produkt eine Zeile. values gilt für die gesamte Menge im
+// Warenkorb und ist null, wenn das Produkt nicht mitgerechnet ist. status sagt, woher
+// die Werte stammen oder warum sie fehlen, siehe calculateItem.
+function calculateCart(items, compositions) {
+  const rows = items.map((item) => ({
+    name: item.productName,
+    quantity: item.quantity,
+    size: item.textualAmount,
+    ...calculateItem(item, compositions.get(item.productId)),
+  }));
+  const totals = { ...NOTHING };
+  for (const { values } of rows) {
+    if (values) addTo(totals, values, 1);
   }
-  return { totals, estimated, corrected, skipped };
+  return { totals, rows };
+}
+
+function calculateItem(item, composition) {
+  if (isInCategory(item, NON_FOOD_CATEGORIES)) return { status: "notFood", values: null };
+  if (isInCategory(item, WATER_CATEGORIES)) return { status: "given", values: NOTHING };
+
+  const given = readValues(item, composition);
+  const usable = given !== null && isPlausible(given);
+  const values = usable ? given : ESTIMATED_VALUES.get(item.productId);
+  if (!values) return { status: given ? "implausible" : "noValues", values: null };
+
+  const portions = portionsPerPackage(item, values);
+  if (!portions) return { status: "noWeight", values: null };
+
+  let status = "given";
+  if (usable && given.corrected) status = "corrected";
+  if (!usable || item.productId in PIECE_GRAMS) status = "estimated";
+  return { status, values: addTo({ ...NOTHING }, values, portions * item.quantity) };
+}
+
+function addTo(sum, values, factor) {
+  for (const key of Object.keys(sum)) sum[key] += values[key] * factor;
+  return sum;
 }
 
 function isInCategory(item, categories) {
@@ -115,7 +124,7 @@ function portionsPerPackage(item, { per, fat }) {
     if (per === "ml") return amount;
     // Verkauft in Litern, Nährwerte pro 100 g: Hier zählt die Dichte.
     // Eis enthält je nach Sorte sehr unterschiedlich viel Luft.
-    if (isInCategory(item, new Set([ICE_CREAM_CATEGORY]))) return null;
+    if (isInCategory(item, ICE_CREAM_CATEGORIES)) return null;
     const isOil = fat > 70; // Öl, Mayonnaise
     return amount * (isOil ? 0.92 : 1);
   }

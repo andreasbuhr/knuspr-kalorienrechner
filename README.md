@@ -2,10 +2,15 @@
 
 Browser-Erweiterung, die auf [knuspr.de](https://www.knuspr.de) die Summe von
 kcal, Eiweiß, Fett und Zucker aller Lebensmittel im Warenkorb anzeigt.
-Die Anzeige läuft bei jeder Änderung mit. Es gibt nichts zu bedienen und nichts
-einzustellen.
+Die Anzeige läuft bei jeder Änderung mit. Ein Klick darauf öffnet eine Tabelle mit
+allen Produkten und ihren Werten für die gesamte Menge im Warenkorb, ein weiterer
+Klick schließt sie wieder. Einzustellen gibt es nichts.
 
 ![Anzeige im Warenkorb](docs/screenshot.jpg)
+
+Aufgeklappt, mit Beispieldaten:
+
+![Tabelle mit allen Produkten](docs/tabelle.png)
 
 Privates Projekt, keine offizielle Erweiterung von Knuspr.
 
@@ -34,8 +39,8 @@ Für jedes Produkt: Nährwert pro 100 g × Gewicht der Packung × Menge.
 Angaben von knuspr.de haben Vorrang. Ist ein Produkt in Litern verkauft, aber
 pro 100 g ausgezeichnet, gilt 1 l = 1 kg, bei Öl und Mayonnaise 0,92 kg.
 
-Tierbedarf, Drogerie, Haushalt, Babyartikel (außer Nahrung) und Mineralwasser
-werden still übergangen.
+Tierbedarf, Drogerie, Haushalt und Babyartikel (außer Nahrung) zählen nicht mit und
+stehen nur in der Tabelle, als „kein Lebensmittel“. Mineralwasser zählt mit null.
 
 ### Ersatzwerte
 
@@ -103,7 +108,7 @@ extension/        die Erweiterung (Manifest V3, JavaScript ohne Abhängigkeiten)
   content.css
   icons/
 test/             Tests der Rechnung, Aufruf: node --test
-docs/             Bildschirmfoto
+docs/             Bildschirmfotos
 ```
 
 ## Quelle der Ersatzwerte
