@@ -6,7 +6,11 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const context = vm.createContext({});
-vm.runInContext(readFileSync(path.join(__dirname, "../extension/nutrition.js"), "utf8"), context);
+for (const file of ["estimates.js", "nutrition.js"]) {
+  vm.runInContext(readFileSync(path.join(__dirname, "../extension", file), "utf8"), context);
+}
+const FOODS = vm.runInContext("FOODS", context);
+const PIECE_GRAMS = vm.runInContext("PIECE_GRAMS", context);
 
 const values = (portion, kJ, kcal, fats, carbohydrates, sugars, protein) => ({
   portion,
@@ -26,8 +30,8 @@ const oil = values("100 g", 3378, 822, 91.3, 0, 0, 0);
 const salmonWithoutComma = values("100 g", 924, 222, 157, null, null, 202);
 
 function sum(item, nutrition) {
-  const product = { productId: 1, productName: "Test", quantity: 1, unit: "kg", volume: "1", parentCategoryIds: [532], ...item };
-  const compositions = new Map(nutrition ? [[1, { nutritionalValues: [nutrition] }]] : []);
+  const product = { productId: 999999999, productName: "Test", quantity: 1, unit: "kg", volume: "1", parentCategoryIds: [532], ...item };
+  const compositions = new Map(nutrition ? [[product.productId, { nutritionalValues: [nutrition] }]] : []);
   // Umweg über JSON, weil die Objekte aus einem anderen Kontext stammen
   return JSON.parse(JSON.stringify(context.sumNutrition([product], compositions)));
 }
@@ -76,5 +80,55 @@ test("lässt Haushaltswaren, Tierfutter und Wasser still weg", () => {
     const { totals, skipped } = sum({ parentCategoryIds: [category] }, quark);
     assert.equal(totals.kcal, 0);
     assert.deepEqual(Object.values(skipped).flat(), []);
+  }
+});
+
+test("rechnet Hähnchenbrust ohne Angabe mit Ersatzwerten", () => {
+  const { totals, estimated, skipped } = sum({ productId: 119922, volume: "0.5000", quantity: 2 }, null);
+  near(totals.kcal, 1090);
+  near(totals.protein, 233);
+  assert.deepEqual(estimated, ["Test"]);
+  assert.deepEqual(Object.values(skipped).flat(), []);
+});
+
+test("zieht bei Ersatzwerten den Knochenanteil ab", () => {
+  near(sum({ productId: 11308, volume: "1" }, null).totals.protein, 186 * 0.67);
+});
+
+test("nimmt Angaben von knuspr.de, sobald es sie gibt", () => {
+  const { totals, estimated } = sum({ productId: 119922 }, quark);
+  near(totals.protein, 120);
+  assert.deepEqual(estimated, []);
+});
+
+test("rechnet Eier über das geschätzte Gewicht", () => {
+  const egg = values("100 g", 640, 153, 11, 0.5, 0.5, 13);
+  const { totals, estimated } = sum({ productId: 96170, unit: "piece", volume: "10.0000" }, egg);
+  near(totals.protein, 78); // 10 Eier zu 60 g ohne Schale
+  assert.deepEqual(estimated, ["Test"]);
+});
+
+test("ersetzt unmögliche Angaben, wenn es einen Ersatzwert gibt", () => {
+  const { totals, estimated } = sum({ productId: 17562, volume: "0.25" }, salmonWithoutComma);
+  near(totals.protein, 49.75);
+  assert.deepEqual(estimated, ["Test"]);
+});
+
+test("die Ersatzwerte sind in sich stimmig", () => {
+  const seen = new Set();
+  for (const [name, kcal, protein, fat, sugar, articles] of FOODS) {
+    assert.ok(protein + fat + sugar <= 100, name);
+    // Mit dem Zucker allein fehlen Stärke und Säuren, deshalb nur eine Untergrenze.
+    assert.ok(kcal * 1.1 + 5 >= 4 * protein + 9 * fat + 4 * sugar, name);
+    for (const [share, ids] of Object.entries(articles)) {
+      assert.ok(share > 0.2 && share <= 1, name);
+      for (const id of ids) {
+        assert.ok(!seen.has(id), `${id} ist doppelt zugeordnet`);
+        seen.add(id);
+      }
+    }
+  }
+  for (const [id, grams] of Object.entries(PIECE_GRAMS)) {
+    assert.ok(grams >= 20 && grams <= 2000, id);
   }
 });

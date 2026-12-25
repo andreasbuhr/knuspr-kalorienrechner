@@ -1,5 +1,5 @@
 // Rechnet aus Warenkorb und Nährwertangaben die Summen aus.
-// Kein Netzwerk, kein DOM. Deshalb ohne Browser testbar.
+// Kein Netzwerk, kein DOM. Deshalb ohne Browser testbar. Braucht estimates.js.
 
 // Kategorien von knuspr.de, die nicht in die Rechnung gehören.
 const IGNORED_CATEGORIES = new Set([
@@ -14,20 +14,22 @@ const ICE_CREAM_CATEGORY = 511;
 
 // items:        Produkte aus dem Warenkorb
 // compositions: Nährwertangaben, Map von productId auf Antwort der API
+//
+// estimated nennt die Produkte, die mit Ersatzwerten aus estimates.js gerechnet sind,
+// skipped die Lebensmittel, die nicht in den Summen stecken.
 function sumNutrition(items, compositions) {
   const totals = { kcal: 0, protein: 0, fat: 0, sugar: 0 };
+  const estimated = [];
   const skipped = { noValues: [], noWeight: [], implausible: [] };
 
   for (const item of items) {
     if (isInCategory(item, IGNORED_CATEGORIES)) continue;
 
-    const values = readValues(compositions.get(item.productId));
+    const given = readValues(compositions.get(item.productId));
+    const usable = given !== null && isPlausible(given);
+    const values = usable ? given : ESTIMATED_VALUES.get(item.productId);
     if (!values) {
-      skipped.noValues.push(item.productName);
-      continue;
-    }
-    if (!isPlausible(values)) {
-      skipped.implausible.push(item.productName);
+      (given ? skipped.implausible : skipped.noValues).push(item.productName);
       continue;
     }
     const portions = portionsPerPackage(item, values);
@@ -38,8 +40,9 @@ function sumNutrition(items, compositions) {
     for (const key of Object.keys(totals)) {
       totals[key] += values[key] * portions * item.quantity;
     }
+    if (!usable || item.productId in PIECE_GRAMS) estimated.push(item.productName);
   }
-  return { totals, skipped };
+  return { totals, estimated, skipped };
 }
 
 function isInCategory(item, categories) {
@@ -90,5 +93,5 @@ function portionsPerPackage(item, { per, fat }) {
     const isOil = fat > 70; // Öl, Mayonnaise
     return amount * (isOil ? 0.92 : 1);
   }
-  return null; // Stückware
+  return (PIECE_GRAMS[item.productId] ?? 0) / 100 || null; // Stückware
 }

@@ -31,19 +31,37 @@ Entwicklermodus einschalten, „Entpackte Erweiterung laden“, Ordner `extensio
 
 Für jedes Produkt: Nährwert pro 100 g × Gewicht der Packung × Menge.
 
-Verwendet werden nur Angaben von knuspr.de. Geschätzt wird nichts, mit einer
-Ausnahme: Ist ein Produkt in Litern verkauft, aber pro 100 g ausgezeichnet, gilt
-1 l = 1 kg, bei Öl und Mayonnaise 0,92 kg.
+Angaben von knuspr.de haben immer Vorrang. Ist ein Produkt in Litern verkauft, aber
+pro 100 g ausgezeichnet, gilt 1 l = 1 kg, bei Öl und Mayonnaise 0,92 kg.
 
 Tierbedarf, Drogerie, Haushalt, Babyartikel (außer Nahrung) und Mineralwasser
-werden still übergangen. Lebensmittel, die nicht mitgerechnet werden können,
-nennt die Anzeige mit dem Grund:
+werden still übergangen.
 
-| Grund | Beispiel |
-|---|---|
-| Ohne Nährwertangabe | viel frisches Obst und Gemüse, einiges Frischfleisch |
-| Ohne Gewichtsangabe | Stückware wie Eier („10 Stk“), Eis in Millilitern |
-| Nährwertangabe unmöglich | Lachsfilet mit 202 g Eiweiß pro 100 g |
+### Ersatzwerte
+
+Vielen frischen Produkten fehlen auf knuspr.de die Nährwerte, zum Beispiel den
+meisten Hähnchenbrustfilets. Stückware wie Eier hat dort kein Gewicht. Für beides
+enthält `extension/estimates.js` feste Ersatzwerte:
+
+- **Nährwerte** für 452 Artikel. Bei Fleisch & Fisch und Obst & Gemüse sind damit
+  450 von 461 Artikeln ohne Angabe abgedeckt (Stand 25.12.2026).
+- **Essbares Gewicht** für 97 Artikel, die es nur in Stück, Bund oder Packung gibt.
+- **Essbarer Anteil** bei Ware mit Knochen, Schale oder Kern.
+
+Unmögliche Angaben werden ebenfalls ersetzt, etwa ein Lachsfilet mit 202 g Eiweiß
+pro 100 g. Die Anzeige nennt jedes so gerechnete Produkt unter „Davon geschätzt“.
+
+Die Nährwerte stammen aus dem Bundeslebensmittelschlüssel, bei wenigen Lebensmitteln
+von einem vergleichbaren Artikel auf knuspr.de. Gewichte und essbare Anteile sind
+übliche Werte und geschätzt.
+
+### Grenzen
+
+- Was weder eine Angabe noch einen Ersatzwert hat, steht mit Grund unter
+  „Nicht mitgerechnet“. Das betrifft auch neue Artikel, bis die Datei ergänzt ist,
+  und Eis in Millilitern.
+- Nährwerte von knuspr.de rechnet die Erweiterung auf das ganze Packungsgewicht um.
+  Bei Ware mit Knochen oder Schale ist die Summe dann etwas zu hoch.
 
 ## Datenschutz und Abfragen
 
@@ -65,6 +83,7 @@ nicht öffentlich dokumentiert und können sich ändern.
 ```
 extension/        die Erweiterung (Manifest V3, JavaScript ohne Abhängigkeiten)
   manifest.json
+  estimates.js    Ersatzwerte für Produkte ohne Angaben
   nutrition.js    Rechnung, ohne Netzwerk und ohne DOM
   content.js      Abfragen und Anzeige
   content.css
@@ -72,3 +91,10 @@ extension/        die Erweiterung (Manifest V3, JavaScript ohne Abhängigkeiten)
 test/             Tests der Rechnung, Aufruf: node --test
 docs/             Bildschirmfoto
 ```
+
+## Quelle der Ersatzwerte
+
+Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche
+Nährstoffdatenbank. Karlsruhe. <https://doi.org/10.25826/Data20251217-134202-0>,
+Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Die Werte sind
+ausgewählt, auf eine Nachkommastelle gerundet und Artikeln von knuspr.de zugeordnet.

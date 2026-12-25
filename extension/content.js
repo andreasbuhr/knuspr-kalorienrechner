@@ -52,7 +52,7 @@ function element(tag, ...children) {
   return node;
 }
 
-function renderResult({ totals, skipped }) {
+function renderResult({ totals, estimated, skipped }) {
   const number = (value) => Math.round(value).toLocaleString("de-DE");
   const cell = (value, label) => element("div", element("dd", value), element("dt", label));
 
@@ -66,6 +66,11 @@ function renderResult({ totals, skipped }) {
       cell(`${number(totals.sugar)} g`, "Zucker"),
     ),
   ];
+  if (estimated.length > 0) {
+    content.push(element("h3", `Davon geschätzt (${estimated.length})`));
+    content.push(element("p", estimated.join(", ")));
+  }
+
   const reasons = [
     ["Ohne Nährwertangabe", skipped.noValues],
     ["Ohne Gewichtsangabe", skipped.noWeight],
